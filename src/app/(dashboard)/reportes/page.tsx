@@ -12,7 +12,7 @@ import { FileText, TrendingUp, TrendingDown, PiggyBank, Wallet, ExternalLink } f
 export default function ReportesPage() {
   const { user } = useAuth();
   const { totalIncome, totalExpenses, totalSavings, balance } = useDashboard();
-  const currency = user?.currency ?? 'USD';
+  const currency = 'PEN';
 
   return (
     <div className="space-y-6 max-w-2xl">

@@ -38,7 +38,22 @@ export function useGoals() {
     await db.goals.delete(id);
   }, []);
 
-  const activeGoals = goals?.filter((g) => g.status === 'active') ?? [];
+  /**
+   * Aporta (o retira, con monto negativo) dinero a una meta desde los ahorros.
+   * Ajusta el estado automáticamente: 'completed' al alcanzar el objetivo.
+   */
+  const contribute = useCallback(async (goal: Goal, amount: number) => {
+    if (!goal.id) return;
+    const currentAmount = Math.max(0, goal.currentAmount + amount);
+    let status = goal.status;
+    if (currentAmount >= goal.targetAmount) status = 'completed';
+    else if (goal.status === 'completed') status = 'active';
+    await db.goals.update(goal.id, { currentAmount, status, updatedAt: new Date() });
+  }, []);
 
-  return { goals: goals ?? [], activeGoals, addGoal, updateGoal, deleteGoal };
+  const activeGoals = goals?.filter((g) => g.status === 'active') ?? [];
+  // Dinero de ahorros ya comprometido en metas (suma de lo alcanzado)
+  const totalAllocated = goals?.reduce((s, g) => s + (g.currentAmount || 0), 0) ?? 0;
+
+  return { goals: goals ?? [], activeGoals, totalAllocated, addGoal, updateGoal, deleteGoal, contribute };
 }

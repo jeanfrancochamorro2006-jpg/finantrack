@@ -92,7 +92,7 @@ export default function DashboardPage() {
     historicalData,
   } = useDashboard();
 
-  const currency = user?.currency ?? 'USD';
+  const currency = 'PEN';
 
   const kpis: KPICardProps[] = [
     {
@@ -117,7 +117,7 @@ export default function DashboardPage() {
       trend: null,
     },
     {
-      title: 'Balance actual',
+      title: 'Disponible (tras ahorro)',
       value: formatCurrency(balance, currency),
       icon: <Wallet size={18} className={balance >= 0 ? 'text-[#22C55E]' : 'text-[#EF4444]'} />,
       iconBg: balance >= 0 ? 'bg-[#F0FDF4]' : 'bg-[#FEF2F2]',

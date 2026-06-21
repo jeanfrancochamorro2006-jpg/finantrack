@@ -49,7 +49,7 @@ export default function AnaliticaPage() {
   const { user } = useAuth();
   const { historicalData, totalIncome, totalExpenses, totalSavings } = useDashboard();
   const { expenses } = useExpenses();
-  const currency = user?.currency ?? 'USD';
+  const currency = 'PEN';
 
   const insights = generateInsights(historicalData, currency);
 

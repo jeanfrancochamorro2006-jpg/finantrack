@@ -51,10 +51,15 @@
 }
 
 /* ─── Reset y Base ───────────────────────────────────────────────────────── */
-*, *::before, *::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+/* Va dentro de @layer base para NO sobrescribir las utilidades de Tailwind v4
+   (padding, margin, etc.). El CSS sin capa gana a @layer utilities, así que un
+   reset sin capa anularía clases como pl-8 / px-6 en toda la app. */
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
 }
 
 html {
@@ -129,3 +134,44 @@ input, textarea, select {
 .animate-slideInLeft { animation: slideInLeft 0.25s ease-out; }
 .animate-scaleIn     { animation: scaleIn 0.2s ease-out; }
 .animate-pulse-soft  { animation: pulse-soft 1.5s ease-in-out infinite; }
+
+/* ─── Auth / Pantallas de acceso ─────────────────────────────────────────── */
+@keyframes aurora {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33%      { transform: translate(8%, -10%) scale(1.15); }
+  66%      { transform: translate(-6%, 6%) scale(0.92); }
+}
+
+@keyframes float-slow {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50%      { transform: translateY(-12px) rotate(-1.2deg); }
+}
+
+@keyframes float-slower {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50%      { transform: translateY(10px) rotate(1.5deg); }
+}
+
+@keyframes draw-line {
+  from { stroke-dashoffset: 320; }
+  to   { stroke-dashoffset: 0; }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.animate-aurora       { animation: aurora 16s ease-in-out infinite; }
+.animate-float-slow   { animation: float-slow 6s ease-in-out infinite; }
+.animate-float-slower { animation: float-slower 8s ease-in-out infinite; }
+.animate-draw-line    { stroke-dasharray: 320; animation: draw-line 2.4s ease-out forwards; }
+.animate-rise         { animation: rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-aurora,
+  .animate-float-slow,
+  .animate-float-slower,
+  .animate-draw-line,
+  .animate-rise { animation: none; }
+}

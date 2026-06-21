@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { Menu, Bell } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -33,7 +34,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
 
   return (
     <header className="h-16 flex items-center justify-between px-6 bg-white/80 backdrop-blur-md sticky top-0 z-20 border-b border-gray-100 shadow-sm flex-shrink-0">
-      {/* Left: menu burger (mobile) + título */}
+      {/* Left: menu burger (mobile) + logo (mobile) / título (desktop) */}
       <div className="flex items-center gap-3">
         <Button
           variant="ghost"
@@ -44,7 +45,17 @@ export function TopBar({ onMenuClick }: TopBarProps) {
         >
           <Menu size={18} />
         </Button>
-        <h1 className="text-sm font-semibold text-[#111827]">{title}</h1>
+        {/* Logo en móvil (el sidebar está oculto) */}
+        <Image
+          src="/logo.png"
+          alt="FinanTrack"
+          width={130}
+          height={28}
+          priority
+          className="h-[26px] w-auto object-contain lg:hidden"
+        />
+        {/* Título contextual en desktop */}
+        <h1 className="hidden text-sm font-semibold text-[#111827] lg:block">{title}</h1>
       </div>
 
       {/* Right: notificación + avatar */}

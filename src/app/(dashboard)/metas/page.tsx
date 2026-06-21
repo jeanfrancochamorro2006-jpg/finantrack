@@ -3,12 +3,11 @@
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Plus, Pencil, Trash2, Target, Calendar, CheckCircle2, PauseCircle } from 'lucide-react';
+import { Plus, Pencil, Trash2, Target, Calendar, CheckCircle2, PiggyBank, ArrowDownToLine } from 'lucide-react';
 import { toast } from 'sonner';
 import { useGoals } from '@/hooks/useGoals';
-import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/Button';
-import { Input, Select, Textarea } from '@/components/ui/Input';
+import { Input, Select } from '@/components/ui/Input';
 import { Card } from '@/components/ui/Card';
 import { Modal } from '@/components/ui/Modal';
 import { Badge } from '@/components/ui/Badge';
@@ -33,12 +32,17 @@ const STATUS_BADGE: Record<GoalStatus, 'success' | 'primary' | 'secondary'> = {
 };
 
 export default function MetasPage() {
-  const { user } = useAuth();
-  const { goals, addGoal, updateGoal, deleteGoal } = useGoals();
+  const { goals, addGoal, updateGoal, deleteGoal, contribute, totalAllocated } = useGoals();
   const { total: totalSavings } = useSavings();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<Goal | null>(null);
 
+  // Aporte desde ahorros
+  const [aporteGoal, setAporteGoal] = useState<Goal | null>(null);
+  const [aporteAmount, setAporteAmount] = useState('');
+
+  // Ahorro que aún no está asignado a ninguna meta
+  const available = Math.max(0, totalSavings - totalAllocated);
   const avgMonthlySavings = totalSavings / 6; // Estimado últimos 6 meses
 
   const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<GoalSchema>({
@@ -72,12 +76,42 @@ export default function MetasPage() {
         await updateGoal(editingItem.id, payload);
         toast.success('Meta actualizada');
       } else {
-        await addGoal(payload);
+        await addGoal({ ...payload, currentAmount: 0 }); // las metas se financian aportando desde ahorros
         toast.success('Meta creada');
       }
       setIsModalOpen(false);
     } catch {
       toast.error('Error al guardar la meta');
+    }
+  };
+
+  // ── Aporte ──────────────────────────────────────────────────────────────
+  const remainingToGoal = aporteGoal
+    ? Math.max(0, aporteGoal.targetAmount - aporteGoal.currentAmount)
+    : 0;
+  const maxAporte = Math.min(available, remainingToGoal);
+  const aporteValue = parseFloat(aporteAmount) || 0;
+  const aporteValid = aporteValue > 0 && aporteValue <= maxAporte;
+
+  const openAporte = (goal: Goal) => {
+    setAporteGoal(goal);
+    setAporteAmount('');
+  };
+
+  const handleAporte = async () => {
+    if (!aporteGoal || !aporteValid) return;
+    try {
+      await contribute(aporteGoal, aporteValue);
+      const completed = aporteGoal.currentAmount + aporteValue >= aporteGoal.targetAmount;
+      toast.success(
+        completed
+          ? `🎉 ¡Meta "${aporteGoal.name}" completada!`
+          : `Aportaste ${formatCurrency(aporteValue, 'PEN')} a "${aporteGoal.name}"`
+      );
+      setAporteGoal(null);
+      setAporteAmount('');
+    } catch {
+      toast.error('No se pudo registrar el aporte');
     }
   };
 
@@ -91,6 +125,29 @@ export default function MetasPage() {
           Nueva meta
         </Button>
       </div>
+
+      {/* Ahorro disponible para metas */}
+      <Card padding="md" className="border-[#BFDBFE] bg-gradient-to-r from-[#EFF6FF] to-[#F0FDFA]">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="grid h-11 w-11 flex-shrink-0 place-items-center rounded-[12px] bg-white text-[#2563EB] shadow-sm">
+              <PiggyBank size={22} />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-[#6B7280]">Ahorro disponible para metas</p>
+              <p className="text-xl font-bold text-[#111827]">{formatCurrency(available, 'PEN')}</p>
+            </div>
+          </div>
+          <div className="hidden text-right sm:block">
+            <p className="text-[11px] text-[#9CA3AF]">Ahorrado: {formatCurrency(totalSavings, 'PEN')}</p>
+            <p className="text-[11px] text-[#9CA3AF]">En metas: {formatCurrency(totalAllocated, 'PEN')}</p>
+          </div>
+        </div>
+        <p className="mt-2 text-[11px] leading-relaxed text-[#6B7280]">
+          Es el dinero de tus <strong>ahorros</strong> que aún no asignaste a ninguna meta. Usa
+          “Aportar” para moverlo a una meta cuando quieras.
+        </p>
+      </Card>
 
       {goals.length === 0 ? (
         <Card>
@@ -106,6 +163,7 @@ export default function MetasPage() {
           {goals.map((goal) => {
             const progress = calculateGoalProgress(goal.currentAmount, goal.targetAmount);
             const monthsLeft = estimateMonthsToGoal(goal.currentAmount, goal.targetAmount, avgMonthlySavings);
+            const isFull = goal.currentAmount >= goal.targetAmount;
 
             return (
               <Card key={goal.id} padding="md">
@@ -118,10 +176,10 @@ export default function MetasPage() {
                   </div>
                   <div className="flex items-center gap-1.5 ml-3 flex-shrink-0">
                     <Badge variant={STATUS_BADGE[goal.status]}>{STATUS_LABEL[goal.status]}</Badge>
-                    <button onClick={() => openEditModal(goal)} className="p-1.5 text-[#9CA3AF] hover:text-[#2563EB] hover:bg-[#EFF6FF] rounded-[6px] transition-colors">
+                    <button onClick={() => openEditModal(goal)} className="p-1.5 text-[#9CA3AF] hover:text-[#2563EB] hover:bg-[#EFF6FF] rounded-[6px] transition-colors" aria-label="Editar meta">
                       <Pencil size={13} />
                     </button>
-                    <button onClick={() => goal.id && deleteGoal(goal.id).then(() => toast.success('Meta eliminada'))} className="p-1.5 text-[#9CA3AF] hover:text-[#EF4444] hover:bg-[#FEF2F2] rounded-[6px] transition-colors">
+                    <button onClick={() => goal.id && deleteGoal(goal.id).then(() => toast.success('Meta eliminada'))} className="p-1.5 text-[#9CA3AF] hover:text-[#EF4444] hover:bg-[#FEF2F2] rounded-[6px] transition-colors" aria-label="Eliminar meta">
                       <Trash2 size={13} />
                     </button>
                   </div>
@@ -131,11 +189,11 @@ export default function MetasPage() {
                 <div className="flex items-end justify-between mb-3">
                   <div>
                     <p className="text-xs text-[#9CA3AF]">Alcanzado</p>
-                    <p className="text-lg font-bold text-[#111827]">{formatCurrency(goal.currentAmount, user?.currency)}</p>
+                    <p className="text-lg font-bold text-[#111827]">{formatCurrency(goal.currentAmount, 'PEN')}</p>
                   </div>
                   <div className="text-right">
                     <p className="text-xs text-[#9CA3AF]">Objetivo</p>
-                    <p className="text-sm font-semibold text-[#6B7280]">{formatCurrency(goal.targetAmount, user?.currency)}</p>
+                    <p className="text-sm font-semibold text-[#6B7280]">{formatCurrency(goal.targetAmount, 'PEN')}</p>
                   </div>
                 </div>
 
@@ -152,23 +210,36 @@ export default function MetasPage() {
                   <span className="flex items-center gap-1 text-[11px] text-[#9CA3AF]">
                     <Calendar size={11} /> {formatDate(goal.targetDate)}
                   </span>
-                  {monthsLeft !== null && monthsLeft > 0 && (
-                    <span className="text-[11px] text-[#6B7280]">
-                      ~{monthsLeft} meses restantes
-                    </span>
-                  )}
-                  {progress >= 100 && (
+                  {isFull ? (
                     <span className="flex items-center gap-1 text-[11px] text-[#22C55E] font-medium">
                       <CheckCircle2 size={12} /> Completada
                     </span>
-                  )}
+                  ) : monthsLeft !== null && monthsLeft > 0 ? (
+                    <span className="text-[11px] text-[#6B7280]">~{monthsLeft} meses restantes</span>
+                  ) : null}
                 </div>
+
+                {/* Aportar */}
+                {!isFull && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    fullWidth
+                    className="mt-3"
+                    leftIcon={<ArrowDownToLine size={14} />}
+                    disabled={available <= 0}
+                    onClick={() => openAporte(goal)}
+                  >
+                    {available <= 0 ? 'Sin ahorro disponible' : 'Aportar desde ahorros'}
+                  </Button>
+                )}
               </Card>
             );
           })}
         </div>
       )}
 
+      {/* Modal crear/editar */}
       <Modal isOpen={isModalOpen} onClose={() => { setIsModalOpen(false); reset(); }} title={editingItem ? 'Editar meta' : 'Nueva meta financiera'}
         footer={
           <>
@@ -181,10 +252,14 @@ export default function MetasPage() {
       >
         <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
           <Input label="Nombre de la meta" type="text" placeholder="Ej: Fondo de emergencia" required error={errors.name?.message} {...register('name')} />
-          <div className="grid grid-cols-2 gap-3">
-            <Input label="Monto objetivo" type="number" step="0.01" min="0" placeholder="0.00" required error={errors.targetAmount?.message} {...register('targetAmount', { valueAsNumber: true })} />
-            <Input label="Monto actual" type="number" step="0.01" min="0" placeholder="0.00" error={errors.currentAmount?.message} {...register('currentAmount', { valueAsNumber: true })} />
-          </div>
+          {editingItem ? (
+            <div className="grid grid-cols-2 gap-3">
+              <Input label="Monto objetivo" type="number" step="0.01" min="0" placeholder="0.00" required error={errors.targetAmount?.message} {...register('targetAmount', { valueAsNumber: true })} />
+              <Input label="Monto actual" type="number" step="0.01" min="0" placeholder="0.00" hint="Ajuste manual" error={errors.currentAmount?.message} {...register('currentAmount', { valueAsNumber: true })} />
+            </div>
+          ) : (
+            <Input label="Monto objetivo" type="number" step="0.01" min="0" placeholder="0.00" required hint="Empieza en S/ 0 — luego aportas desde tus ahorros" error={errors.targetAmount?.message} {...register('targetAmount', { valueAsNumber: true })} />
+          )}
           <Input label="Fecha objetivo" type="date" required error={errors.targetDate?.message} {...register('targetDate')} />
           <Select label="Estado" error={errors.status?.message} {...register('status')}>
             <option value="active">Activa</option>
@@ -193,6 +268,61 @@ export default function MetasPage() {
           </Select>
           <Input label="Descripción (opcional)" type="text" placeholder="Ej: Para viaje a Europa" error={errors.description?.message} {...register('description')} />
         </form>
+      </Modal>
+
+      {/* Modal aportar desde ahorros */}
+      <Modal
+        isOpen={aporteGoal !== null}
+        onClose={() => { setAporteGoal(null); setAporteAmount(''); }}
+        title={aporteGoal ? `Aportar a "${aporteGoal.name}"` : 'Aportar'}
+        footer={
+          <>
+            <Button variant="secondary" size="md" onClick={() => { setAporteGoal(null); setAporteAmount(''); }}>Cancelar</Button>
+            <Button variant="primary" size="md" disabled={!aporteValid} onClick={handleAporte}>
+              Aportar {aporteValue > 0 ? formatCurrency(aporteValue, 'PEN') : ''}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          {/* Resumen */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-[10px] bg-[#EFF6FF] px-3 py-2.5">
+              <p className="text-[11px] text-[#6B7280]">Ahorro disponible</p>
+              <p className="text-base font-bold text-[#2563EB]">{formatCurrency(available, 'PEN')}</p>
+            </div>
+            <div className="rounded-[10px] bg-[#F9FAFB] px-3 py-2.5">
+              <p className="text-[11px] text-[#6B7280]">Falta para la meta</p>
+              <p className="text-base font-bold text-[#111827]">{formatCurrency(remainingToGoal, 'PEN')}</p>
+            </div>
+          </div>
+
+          <div>
+            <div className="mb-1.5 flex items-center justify-between">
+              <label className="text-xs font-medium text-[#374151]">Monto a aportar</label>
+              <button
+                type="button"
+                onClick={() => setAporteAmount(String(maxAporte))}
+                className="text-[11px] font-medium text-[#2563EB] hover:underline"
+              >
+                Aportar todo ({formatCurrency(maxAporte, 'PEN')})
+              </button>
+            </div>
+            <Input
+              type="number"
+              step="0.01"
+              min="0"
+              max={maxAporte}
+              placeholder="0.00"
+              value={aporteAmount}
+              onChange={(e) => setAporteAmount(e.target.value)}
+              error={aporteValue > maxAporte ? `Máximo ${formatCurrency(maxAporte, 'PEN')}` : undefined}
+            />
+            <p className="mt-1.5 text-[11px] text-[#9CA3AF]">
+              Este monto se descontará de tu ahorro disponible y se sumará a la meta.
+            </p>
+          </div>
+        </div>
       </Modal>
     </div>
   );

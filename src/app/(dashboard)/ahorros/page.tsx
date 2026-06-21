@@ -6,13 +6,14 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Plus, Pencil, Trash2, PiggyBank, Calendar } from 'lucide-react';
 import { toast } from 'sonner';
 import { useSavings } from '@/hooks/useSavings';
-import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/Button';
 import { Input, Select } from '@/components/ui/Input';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import { Modal } from '@/components/ui/Modal';
 import { Badge } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { MonthHeader } from '@/components/ui/MonthHeader';
+import { groupByMonth } from '@/utils/groupByMonth';
 import { formatCurrency, formatDate, formatDateInput } from '@/lib/formatters';
 import { savingSchema, type SavingSchema } from '@/utils/validationSchemas';
 import { SAVING_TYPE_LABELS } from '@/types/saving';
@@ -28,7 +29,6 @@ import {
 } from 'recharts';
 
 export default function AhorrosPage() {
-  const { user } = useAuth();
   const { savings, addSaving, updateSaving, deleteSaving, total } = useSavings();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<Saving | null>(null);
@@ -81,7 +81,7 @@ export default function AhorrosPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <p className="text-sm text-[#6B7280]">
-          Total: <span className="font-semibold text-[#2563EB]">{formatCurrency(total, user?.currency)}</span>
+          Total: <span className="font-semibold text-[#2563EB]">{formatCurrency(total, 'PEN')}</span>
         </p>
         <Button variant="primary" size="md" leftIcon={<Plus size={15} />} onClick={openAddModal}>
           Nuevo ahorro
@@ -93,7 +93,7 @@ export default function AhorrosPage() {
         {(Object.entries(byType) as [keyof typeof byType, number][]).map(([type, amount]) => (
           <Card key={type} padding="sm">
             <p className="text-xs text-[#6B7280] mb-1">{SAVING_TYPE_LABELS[type]}</p>
-            <p className="text-base font-bold text-[#111827]">{formatCurrency(amount, user?.currency)}</p>
+            <p className="text-base font-bold text-[#111827]">{formatCurrency(amount, 'PEN')}</p>
           </Card>
         ))}
       </div>
@@ -110,7 +110,7 @@ export default function AhorrosPage() {
                 <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" />
                 <XAxis dataKey="fecha" tick={{ fontSize: 10, fill: '#9CA3AF' }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontSize: 10, fill: '#9CA3AF' }} axisLine={false} tickLine={false} />
-                <Tooltip formatter={(v: number) => formatCurrency(v, user?.currency)} />
+                <Tooltip formatter={(v: number) => formatCurrency(v, 'PEN')} />
                 <Bar dataKey="monto" name="Monto" fill="#2563EB" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
@@ -128,35 +128,47 @@ export default function AhorrosPage() {
             action={{ label: 'Agregar ahorro', onClick: openAddModal }}
           />
         ) : (
-          <div className="divide-y divide-[#F3F4F6]">
-            {savings.map((item) => (
-              <div key={item.id} className="flex items-center justify-between px-5 py-4 hover:bg-[#F9FAFB] transition-colors">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-[10px] bg-[#EFF6FF] flex items-center justify-center flex-shrink-0">
-                    <PiggyBank size={16} className="text-[#2563EB]" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-[#111827] truncate">{item.description}</p>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <Badge variant="primary">{SAVING_TYPE_LABELS[item.type]}</Badge>
-                      <span className="flex items-center gap-1 text-[11px] text-[#9CA3AF]">
-                        <Calendar size={10} /> {formatDate(item.date)}
-                      </span>
+          <div>
+            {groupByMonth(savings).map((group) => (
+              <section key={group.key}>
+                <MonthHeader
+                  label={group.label}
+                  count={group.items.length}
+                  total={group.total}
+                  totalClassName="text-[#2563EB]"
+                />
+                <div className="divide-y divide-[#F3F4F6]">
+                  {group.items.map((item) => (
+                    <div key={item.id} className="flex items-center justify-between px-4 py-4 hover:bg-[#F9FAFB] transition-colors sm:px-5">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-[10px] bg-[#EFF6FF] flex items-center justify-center flex-shrink-0">
+                          <PiggyBank size={16} className="text-[#2563EB]" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-[#111827] truncate">{item.description}</p>
+                          <div className="flex items-center gap-2 mt-0.5">
+                            <Badge variant="primary">{SAVING_TYPE_LABELS[item.type]}</Badge>
+                            <span className="flex items-center gap-1 text-[11px] text-[#9CA3AF] flex-shrink-0">
+                              <Calendar size={10} /> {formatDate(item.date)}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3 flex-shrink-0 ml-4">
+                        <span className="text-sm font-semibold text-[#2563EB]">
+                          {formatCurrency(item.amount, 'PEN')}
+                        </span>
+                        <button onClick={() => openEditModal(item)} className="p-1.5 text-[#9CA3AF] hover:text-[#2563EB] hover:bg-[#EFF6FF] rounded-[6px] transition-colors" aria-label="Editar ahorro">
+                          <Pencil size={14} />
+                        </button>
+                        <button onClick={() => item.id && deleteSaving(item.id).then(() => toast.success('Ahorro eliminado'))} className="p-1.5 text-[#9CA3AF] hover:text-[#EF4444] hover:bg-[#FEF2F2] rounded-[6px] transition-colors" aria-label="Eliminar ahorro">
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
                     </div>
-                  </div>
+                  ))}
                 </div>
-                <div className="flex items-center gap-3 flex-shrink-0 ml-4">
-                  <span className="text-sm font-semibold text-[#2563EB]">
-                    {formatCurrency(item.amount, user?.currency)}
-                  </span>
-                  <button onClick={() => openEditModal(item)} className="p-1.5 text-[#9CA3AF] hover:text-[#2563EB] hover:bg-[#EFF6FF] rounded-[6px] transition-colors">
-                    <Pencil size={14} />
-                  </button>
-                  <button onClick={() => item.id && deleteSaving(item.id).then(() => toast.success('Ahorro eliminado'))} className="p-1.5 text-[#9CA3AF] hover:text-[#EF4444] hover:bg-[#FEF2F2] rounded-[6px] transition-colors">
-                    <Trash2 size={14} />
-                  </button>
-                </div>
-              </div>
+              </section>
             ))}
           </div>
         )}

@@ -15,6 +15,8 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import { Modal } from '@/components/ui/Modal';
 import { Badge } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { MonthHeader } from '@/components/ui/MonthHeader';
+import { groupByMonth } from '@/utils/groupByMonth';
 import { formatCurrency, formatDate, formatDateInput } from '@/lib/formatters';
 import { transactionSchema, type TransactionSchema } from '@/utils/validationSchemas';
 import type { Income } from '@/types/transaction';
@@ -96,7 +98,7 @@ export default function IngresosPage() {
       <div className="flex items-center justify-between">
         <div>
           <p className="text-sm text-[#6B7280]">
-            Total: <span className="font-semibold text-[#22C55E]">{formatCurrency(total, user?.currency)}</span>
+            Total: <span className="font-semibold text-[#22C55E]">{formatCurrency(total, 'PEN')}</span>
           </p>
         </div>
         <Button variant="primary" size="md" leftIcon={<Plus size={15} />} onClick={openAddModal}>
@@ -114,47 +116,60 @@ export default function IngresosPage() {
             action={{ label: 'Agregar ingreso', onClick: openAddModal }}
           />
         ) : (
-          <div className="divide-y divide-[#F3F4F6]">
-            {incomes.map((item) => (
-              <div key={item.id} className="flex items-center justify-between px-5 py-4 hover:bg-[#F9FAFB] transition-colors">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-[10px] bg-[#F0FDF4] flex items-center justify-center flex-shrink-0">
-                    <TrendingUp size={16} className="text-[#22C55E]" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-[#111827] truncate">{item.description}</p>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <span className="flex items-center gap-1 text-[11px] text-[#9CA3AF]">
-                        <Tag size={10} /> {item.category}
-                      </span>
-                      <span className="text-[#E5E7EB]">·</span>
-                      <span className="flex items-center gap-1 text-[11px] text-[#9CA3AF]">
-                        <Calendar size={10} /> {formatDate(item.date)}
-                      </span>
+          <div>
+            {groupByMonth(incomes).map((group) => (
+              <section key={group.key}>
+                <MonthHeader
+                  label={group.label}
+                  count={group.items.length}
+                  total={group.total}
+                  sign="+"
+                  totalClassName="text-[#22C55E]"
+                />
+                <div className="divide-y divide-[#F3F4F6]">
+                  {group.items.map((item) => (
+                    <div key={item.id} className="flex items-center justify-between px-4 py-4 hover:bg-[#F9FAFB] transition-colors sm:px-5">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-[10px] bg-[#F0FDF4] flex items-center justify-center flex-shrink-0">
+                          <TrendingUp size={16} className="text-[#22C55E]" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-[#111827] truncate">{item.description}</p>
+                          <div className="flex items-center gap-2 mt-0.5">
+                            <span className="flex items-center gap-1 text-[11px] text-[#9CA3AF] truncate">
+                              <Tag size={10} /> {item.category}
+                            </span>
+                            <span className="text-[#E5E7EB]">·</span>
+                            <span className="flex items-center gap-1 text-[11px] text-[#9CA3AF] flex-shrink-0">
+                              <Calendar size={10} /> {formatDate(item.date)}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3 flex-shrink-0 ml-4">
+                        <span className="text-sm font-semibold text-[#22C55E]">
+                          +{formatCurrency(item.amount, 'PEN')}
+                        </span>
+                        <button
+                          onClick={() => openEditModal(item)}
+                          className="p-1.5 text-[#9CA3AF] hover:text-[#2563EB] hover:bg-[#EFF6FF] rounded-[6px] transition-colors"
+                          aria-label="Editar ingreso"
+                        >
+                          <Pencil size={14} />
+                        </button>
+                        <button
+                          onClick={() => item.id && handleDelete(item.id)}
+                          disabled={deletingId === item.id}
+                          className="p-1.5 text-[#9CA3AF] hover:text-[#EF4444] hover:bg-[#FEF2F2] rounded-[6px] transition-colors disabled:opacity-50"
+                          aria-label="Eliminar ingreso"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
                     </div>
-                  </div>
+                  ))}
                 </div>
-                <div className="flex items-center gap-3 flex-shrink-0 ml-4">
-                  <span className="text-sm font-semibold text-[#22C55E]">
-                    +{formatCurrency(item.amount, user?.currency)}
-                  </span>
-                  <button
-                    onClick={() => openEditModal(item)}
-                    className="p-1.5 text-[#9CA3AF] hover:text-[#2563EB] hover:bg-[#EFF6FF] rounded-[6px] transition-colors"
-                    aria-label="Editar ingreso"
-                  >
-                    <Pencil size={14} />
-                  </button>
-                  <button
-                    onClick={() => item.id && handleDelete(item.id)}
-                    disabled={deletingId === item.id}
-                    className="p-1.5 text-[#9CA3AF] hover:text-[#EF4444] hover:bg-[#FEF2F2] rounded-[6px] transition-colors disabled:opacity-50"
-                    aria-label="Eliminar ingreso"
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
-              </div>
+              </section>
             ))}
           </div>
         )}

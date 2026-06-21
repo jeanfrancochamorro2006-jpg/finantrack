@@ -102,7 +102,8 @@ export function useDashboard() {
         const exp = expenses.filter(x => new Date(x.date) >= start && new Date(x.date) <= end).reduce((s, x) => s + x.amount, 0);
         const sav = savings.filter(x => new Date(x.date) >= start && new Date(x.date) <= end).reduce((s, x) => s + x.amount, 0);
 
-        months.push({ month: label, income: inc, expenses: exp, savings: sav, balance: inc - exp });
+        // El ahorro sale del dinero disponible → se descuenta del balance
+        months.push({ month: label, income: inc, expenses: exp, savings: sav, balance: inc - exp - sav });
       }
       return months;
     },
@@ -113,7 +114,8 @@ export function useDashboard() {
   const totalIncome = useMemo(() => currentIncomes?.reduce((s, i) => s + i.amount, 0) ?? 0, [currentIncomes]);
   const totalExpenses = useMemo(() => currentExpenses?.reduce((s, e) => s + e.amount, 0) ?? 0, [currentExpenses]);
   const totalSavings = useMemo(() => currentSavings?.reduce((s, sv) => s + sv.amount, 0) ?? 0, [currentSavings]);
-  const balance = totalIncome - totalExpenses;
+  // Dinero disponible: lo que queda tras gastar Y apartar el ahorro del mes
+  const balance = totalIncome - totalExpenses - totalSavings;
 
   return {
     totalIncome,

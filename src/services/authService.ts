@@ -25,7 +25,7 @@ export async function registerUser(
     email,
     username,
     passwordHash,
-    currency: 'USD',
+    currency: 'PEN',
     createdAt: now,
     updatedAt: now,
   });

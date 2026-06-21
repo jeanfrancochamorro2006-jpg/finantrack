@@ -1,12 +1,15 @@
 import { format, formatDistanceToNow, parseISO, isValid } from 'date-fns';
 import { es } from 'date-fns/locale';
 
+/** Moneda única de la app: Soles peruanos. */
+export const APP_CURRENCY = 'PEN';
+
 /**
- * Formatea un número como moneda.
+ * Formatea un número como moneda (Soles por defecto).
  */
 export function formatCurrency(
   amount: number,
-  currency: string = 'USD'
+  currency: string = APP_CURRENCY
 ): string {
   return new Intl.NumberFormat('es-PE', {
     style: 'currency',

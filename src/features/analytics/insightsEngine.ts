@@ -17,7 +17,7 @@ export interface Insight {
  */
 export function generateInsights(
   historicalData: MonthlyData[],
-  currency: string = 'USD'
+  currency: string = 'PEN'
 ): Insight[] {
   const insights: Insight[] = [];
 

@@ -61,7 +61,7 @@ export default function ProyeccionesPage() {
     optimistic: true,
   });
 
-  const currency = user?.currency ?? 'USD';
+  const currency = 'PEN';
 
   // Promedios basados en datos históricos o del mes actual
   const avgIncome = historicalData.length > 0

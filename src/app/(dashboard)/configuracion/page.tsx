@@ -33,7 +33,7 @@ export default function ConfiguracionPage() {
   const { goals } = useGoals();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const currency = user?.currency ?? 'USD';
+  const currency = 'PEN';
 
   // ─── Backup ──────────────────────────────────────────────────────────────
 

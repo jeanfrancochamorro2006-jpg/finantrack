@@ -5,6 +5,7 @@ import { AlertCircle } from 'lucide-react';
 
 interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
+  error?: string;
   hint?: string;
   variant?: 'default' | 'underlined';
   leftIcon?: React.ReactNode;
