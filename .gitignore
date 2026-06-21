@@ -20,6 +20,10 @@
 # production
 /build
 
+# capacitor / android build artifacts
+*.apk
+*.aab
+
 # misc
 .DS_Store
 *.pem

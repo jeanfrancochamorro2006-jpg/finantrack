@@ -41,7 +41,7 @@ export const transactionSchema = z.object({
     .min(1, 'La descripción es requerida')
     .max(200, 'Máximo 200 caracteres'),
   amount: z
-    .number({ invalid_type_error: 'Ingresa un monto válido' })
+    .number({ error: 'Ingresa un monto válido' })
     .positive('El monto debe ser mayor a 0')
     .max(999999999, 'El monto es demasiado grande'),
 });
@@ -51,14 +51,14 @@ export const transactionSchema = z.object({
 export const savingSchema = z.object({
   date: z.string().min(1, 'La fecha es requerida'),
   type: z.enum(['monthly', 'emergency', 'reserve'], {
-    required_error: 'Selecciona un tipo de ahorro',
+    error: 'Selecciona un tipo de ahorro',
   }),
   description: z
     .string()
     .min(1, 'La descripción es requerida')
     .max(200, 'Máximo 200 caracteres'),
   amount: z
-    .number({ invalid_type_error: 'Ingresa un monto válido' })
+    .number({ error: 'Ingresa un monto válido' })
     .positive('El monto debe ser mayor a 0'),
 });
 
@@ -70,10 +70,10 @@ export const goalSchema = z.object({
     .min(2, 'El nombre debe tener al menos 2 caracteres')
     .max(100, 'Máximo 100 caracteres'),
   targetAmount: z
-    .number({ invalid_type_error: 'Ingresa un monto válido' })
+    .number({ error: 'Ingresa un monto válido' })
     .positive('El monto objetivo debe ser mayor a 0'),
   currentAmount: z
-    .number({ invalid_type_error: 'Ingresa un monto válido' })
+    .number({ error: 'Ingresa un monto válido' })
     .min(0, 'El monto no puede ser negativo'),
   targetDate: z.string().min(1, 'La fecha objetivo es requerida'),
   description: z.string().max(300, 'Máximo 300 caracteres').optional().or(z.literal('')),

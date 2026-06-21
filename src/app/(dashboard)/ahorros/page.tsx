@@ -110,7 +110,7 @@ export default function AhorrosPage() {
                 <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" />
                 <XAxis dataKey="fecha" tick={{ fontSize: 10, fill: '#9CA3AF' }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontSize: 10, fill: '#9CA3AF' }} axisLine={false} tickLine={false} />
-                <Tooltip formatter={(v: number) => formatCurrency(v, 'PEN')} />
+                <Tooltip formatter={(value) => formatCurrency(Number(value), 'PEN')} />
                 <Bar dataKey="monto" name="Monto" fill="#2563EB" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>

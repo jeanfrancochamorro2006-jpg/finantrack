@@ -108,7 +108,7 @@ export default function AnaliticaPage() {
                   <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" />
                   <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#9CA3AF' }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fontSize: 11, fill: '#9CA3AF' }} axisLine={false} tickLine={false} />
-                  <Tooltip formatter={(v: number) => formatCurrency(v, currency)} />
+                  <Tooltip formatter={(value) => formatCurrency(Number(value), currency)} />
                   <Legend formatter={(v) => v === 'income' ? 'Ingresos' : 'Gastos'} wrapperStyle={{ fontSize: 12 }} />
                   <Bar dataKey="income" name="income" fill="#22C55E" radius={[3, 3, 0, 0]} />
                   <Bar dataKey="expenses" name="expenses" fill="#EF4444" radius={[3, 3, 0, 0]} />
@@ -135,7 +135,7 @@ export default function AnaliticaPage() {
                         <Cell key={index} fill={CATEGORY_COLORS[index % CATEGORY_COLORS.length]} />
                       ))}
                     </Pie>
-                    <Tooltip formatter={(v: number) => formatCurrency(v, currency)} />
+                    <Tooltip formatter={(value) => formatCurrency(Number(value), currency)} />
                   </PieChart>
                 </ResponsiveContainer>
                 <div className="flex-1 space-y-2">
